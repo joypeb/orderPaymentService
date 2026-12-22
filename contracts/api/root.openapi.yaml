@@ -1,0 +1,19 @@
+# Lead 전용. 도메인별 경로를 상대 $ref로 집계한다.
+openapi: "3.1.0"
+info:
+  title: Order Payment Service API
+  version: "0.1.0"
+  description: 주문·결제 도메인의 HTTP API 집계 계약 초안
+  x-contract-status: draft
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths: {}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

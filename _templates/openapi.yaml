@@ -1,0 +1,85 @@
+# OpenAPI 3.2.0 opt-in: $self, 계층형 태그(parent/summary/kind), itemSchema, QUERY 등이 필요할 때만 검토한다.
+# 검증 도구·Mock·코드 생성기가 모두 오류 없이 통과한 뒤 버전을 변경한다.
+# Lead가 contracts/api/<domain>.openapi.yaml로 복사한 뒤 아래 결제 예시를 교체한다.
+openapi: "3.1.0"
+info:
+  title: 결제 API
+  description: 주문에 연결된 결제를 생성하는 도메인 계약 예시
+  version: "0.1.0"
+  x-contract-status: draft
+  license:
+    name: UNLICENSED
+servers:
+  - url: /
+tags:
+  - name: Payments
+    description: 주문에 대한 결제
+security:
+  - bearerAuth: []
+paths:
+  /payments:
+    post:
+      operationId: createPayment
+      tags: [Payments]
+      summary: 결제 생성
+      description: 기존 주문에 결제를 연결하고 생성한 결제의 식별자를 반환한다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentRequest"
+            example:
+              orderId: ord_123
+      responses:
+        "201":
+          description: 결제를 생성했다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResponse"
+              example:
+                paymentId: pay_456
+                orderId: ord_123
+        "401":
+          description: 인증 정보가 없거나 유효하지 않다.
+        "404":
+          description: 주문을 찾지 못했다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: ORDER_NOT_FOUND
+                message: 주문을 찾을 수 없습니다.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    CreatePaymentRequest:
+      type: object
+      required: [orderId]
+      properties:
+        orderId:
+          type: string
+          minLength: 1
+    PaymentResponse:
+      type: object
+      required: [paymentId, orderId]
+      properties:
+        paymentId:
+          type: string
+          minLength: 1
+        orderId:
+          type: string
+          minLength: 1
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
