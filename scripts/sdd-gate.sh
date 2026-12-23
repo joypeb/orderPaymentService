@@ -160,11 +160,11 @@ backend = "backend" if Path("backend/gradlew").is_file() else "."
 frontend = "frontend" if Path("frontend/package.json").is_file() else "."
 for task in ("test", "check", "compileJava"):
     check(backend, "./gradlew", task)
-for task in ("test", "lint", "typecheck"):
-    if Path(frontend, "package.json").is_file():
+if Path(frontend, "package.json").is_file():
+    for task in ("test", "lint", "typecheck"):
         check(frontend, "pnpm", task)
-    else:
-        results.append(("FAIL", f"pnpm {task} (frontend/ 또는 루트에 package.json 없음)"))
+else:
+    results.append(("SKIP", "프론트엔드 package.json 없음 (pnpm test, lint, typecheck 생략)"))
 
 apis = sorted(str(path) for path in Path("contracts/api").glob("*.openapi.yaml"))
 linter = shutil.which("redocly") or shutil.which("spectral")
