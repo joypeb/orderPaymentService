@@ -23,8 +23,8 @@ Worker는 [명세](spec.md)의 소유 경로인 `backend/src/test/java/com/joype
 - [x] Worker는 `reports/SPEC-001_payment_schema.md`를 작성한다.
 - [x] Worker는 `./scripts/sdd-gate.sh SPEC-001`의 필수 항목을 모두 통과한다.
 
-- 통과 시각 — 2026-12-23T21:59:08+09:00
+- PR #1 수정 후 통과 시각 — 2026-12-23T22:26:31+09:00
 - Worker는 소유권, AC 마커 19개, Gradle test·check·compileJava, OpenAPI 검증을 통과했다.
-- Worker는 테스트 22개를 재실행했다. 실패하거나 생략한 테스트는 없다.
+- Worker는 테스트 23개를 재실행했다. 실패하거나 생략한 테스트는 없다.
 - Redocly는 루트 계약의 라이선스 경고 한 건을 표시했다.
 - [변경 요청](change-request.md) 승인 후 게이트는 프론트엔드 package.json이 없어 pnpm 세 검사를 생략했다.

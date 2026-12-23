@@ -22,7 +22,8 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
+// Bound PostgreSQL reads during transaction setup, commit and rollback as well as statements.
+@SpringBootTest(properties = "spring.datasource.hikari.data-source-properties[socketTimeout]=15")
 @Transactional
 class PaymentSchemaTest {
     private static final String ORDER = """
@@ -87,7 +88,9 @@ class PaymentSchemaTest {
     // SPEC-001-AC3
     @Test
     void duplicateOrderKey() {
-        rejects("23505", ORDER, UUID.randomUUID(), key, key, 1);
+        String otherProduct = key + "-other";
+        db.update("INSERT INTO inventory(product_id, available_quantity) VALUES (?, 1)", otherProduct);
+        rejects("23505", ORDER, UUID.randomUUID(), key, otherProduct, 1);
     }
 
     // SPEC-001-AC4
@@ -108,11 +111,15 @@ class PaymentSchemaTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void onlyOneConcurrentSuccessCommits() throws Exception {
         var start = new CyclicBarrier(2);
-        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+        var pool = Executors.newVirtualThreadPerTaskExecutor();
+        try {
             var first = pool.submit(() -> attempt(start, key));
             var second = pool.submit(() -> attempt(start, key + "-other"));
             assertThat(List.of(first.get(20, TimeUnit.SECONDS), second.get(20, TimeUnit.SECONDS)))
                     .containsExactlyInAnyOrder("committed", "23505");
+        } finally {
+            // close() would wait indefinitely for a stalled task after Future.get times out.
+            pool.shutdownNow();
         }
         assertThat(db.queryForList("SELECT status FROM payments WHERE order_id = ?", String.class, order))
                 .containsExactly("SUCCEEDED");
@@ -214,10 +221,16 @@ class PaymentSchemaTest {
     }
 
     // SPEC-001-AC15
-    @Test
-    void duplicatePaymentKey() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void duplicatePaymentKey(boolean differentOrder) {
+        UUID target = order;
+        if (differentOrder) {
+            target = UUID.randomUUID();
+            db.update(ORDER, target, target.toString(), key, 1);
+        }
         db.update(PAYMENT, order, key, 1299, "GBP", "FAILED");
-        rejects("23505", PAYMENT, order, key, 1299, "GBP", "PENDING");
+        rejects("23505", PAYMENT, target, key, 1299, "GBP", "PENDING");
     }
 
     // SPEC-001-AC16
