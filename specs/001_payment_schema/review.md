@@ -58,19 +58,16 @@ verdict: PASS
 | 참고 | `contracts/schema/V1__init.sql:3,11,25,56` | PostgreSQL `btrim(x)`는 ASCII 공백(`' '`)만 제거하고 탭·개행 문자는 통과시킨다. `adr.md:21`의 공백 키 거절 정책과 미세한 차이가 있다. | 스키마 수준에서는 현재 `CHECK`를 유지하되, 후속 애플리케이션 구현(API 계층)에서 `String.isBlank()` 기준으로 모든 공백 문자를 차단하도록 검증한다. |
 
 ## 2. 구현 후 코드·리포트 감사 (M/L · Worker 워크트리)
+감사 대상 커밋 — 9972c7632b2a9e86efea7e47d32a33fcc96988d7 / 판정 — PASS
 
-`spec/<NNN>-<slug>` 워크트리가 아직 없으므로 2차 감사는 미실시한다.
+### 체크 결과
 
-감사 대상 커밋 — 해당 없음 / 판정 — 미실시
+1. **소유권·차단 경로 준수 — PASS**: diff 5개 파일이 모두 x-sdd.owns(backend/src/test/java/com/joypeb/backend/schema/PaymentSchemaTest.java, PaymentEventContractTest.java)와 Worker 허용 메타 파일(specs/001_payment_schema/plan.md, change-request.md, reports/SPEC-001_payment_schema.md) 범위 안이다. shared_files_blocked 4개 경로는 수정·우회되지 않았고 plan.md의 [L] 항목도 미체크로 유지됐다.
+2. **계약·도메인 불변식 일치 — PASS**: V1__init.sql의 5개 테이블·제약·복합 외래 키·부분 고유 인덱스와 payment-succeeded.v1.json(Draft 2020-12, formatAssertionsEnabled(true)) 및 예시 파일에 맞춰 검증했으며 domain/rules.md의 저장 불변식(RULE-001~011) 위반이 없다.
+3. **수용 기준 19개·테스트 실효성 — PASS**: SPEC-001-AC1~AC19 마커와 실질 검증이 모두 존재한다. rejects()는 SQLException 루트 원인의 정확한 SQLSTATE(23514·23505·23503)를 단언하고 실패 원인 외 제약을 충족하도록 격리했다. AC6은 가상 스레드 2개·독립 연결·CyclicBarrier로 커밋 1건과 23505 1건을 확인하며, AC7은 커밋 후 롤백 복원을, AC11·AC13·AC18은 상태별(@ValueSource) 독립 검증을 수행한다. 빈 어설션이나 항상 통과하는 검증은 없다.
+4. **이해 리포트 대조 — PASS**: reports/SPEC-001_payment_schema.md의 코드 설명, L 트랙 퀴즈 5문항, 상대 링크가 diff와 일치한다. Docker 의존, AC6·AC7 준비 데이터 잔존, AC7의 SQL 경계 한계, DB payload JSON 필드 미검증 등 트레이드오프도 왜곡 없이 기재했다.
+5. **경계값·에러 처리·보안·복잡성 — PASS**: 운영 코드 변경이 없어 보안·권한 회귀가 없다. AC6은 queryTimeout(10초), 대기 제한(10·20초), try-with-resources로 자원 누수와 무한 대기를 방지했고 테스트 구조도 간결하다.
 
-- [ ] 허용 메타 파일 외 변경이 `x-sdd.owns` 안에 있고 `shared_files_blocked` 우회가 없다.
-- [ ] 구현이 `contracts/`와 일치하고 `domain/rules.md`를 지킨다.
-- [ ] 모든 `SPEC-NNN-ACn` 테스트가 실제 결과를 검증한다. 빈 어설션이나 항상 통과하는 검증이 없다.
-- [ ] **리포트와 diff를 대조했다.** `reports/SPEC-NNN_<slug>.md`가 실제 동작·제약·예외를 정확히 설명하고 결함을 숨기지 않는다.
-- [ ] 경계값·오류 처리·보안·권한 회귀와 불필요한 복잡성이 없다.
+### 발견 사항
 
-### 발견 사항 (Findings)
-
-| 심각도 | 위치 | 문제와 근거 | 요청 사항 |
-| --- | --- | --- | --- |
-| 미실시 | Worker 워크트리·커밋 없음 | 구현 후 diff, 테스트, 리포트를 감사할 대상이 아직 없다. | 구현 후 Worker 워크트리에서 별도 2차 감사를 수행한다. |
+- **파일**: backend/src/test/java/com/joypeb/backend/schema/PaymentEventContractTest.java / **항목**: AC12·AC19 단일 메서드 결합 및 상대 경로(../contracts) / **차단 여부**: 비차단 / **수정 기준**: backend/ 기준 Gradle 실행에서 두 단언 모두 실효 검증되므로 병합을 차단하지 않는다. 추후 리팩터링 시 AC12·AC19를 별도 @Test로 분리해 실패 원인을 독립 보고하도록 정리하면 좋다.

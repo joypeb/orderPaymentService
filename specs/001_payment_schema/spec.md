@@ -9,7 +9,7 @@ verified:
 x-sdd:
   id: SPEC-001
   tier: L
-  phase: 리뷰완료
+  phase: 완료
   depends_on: []
   contracts:
     - contracts/schema/V1__init.sql
