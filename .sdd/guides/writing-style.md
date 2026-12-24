@@ -2,6 +2,7 @@
 
 `spec.md`에는 RFC 2119와 ASD-STE100 한국어 원칙을 모두 엄격하게 적용한다.
 `adr.md`, `plan.md`, `change-request.md`에는 ASD-STE100의 명확한 문장 원칙만 적용한다.
+단, `reports/`는 예외로 [이해 리포트 템플릿](../../_templates/report.md)의 화이트보드 브리핑 문체를 따른다.
 
 ## RFC 2119 고정 표현
 

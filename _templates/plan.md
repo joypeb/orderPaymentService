@@ -17,7 +17,15 @@ status: draft
 ## 게이트
 
 - [ ] 각 `SPEC-NNN-ACn`을 테스트 이름 또는 주석에 넣고 테스트를 통과했다.
-- [ ] `reports/SPEC-NNN_<slug>.md`를 작성했다.
+- [ ] 하단 구현 사실 메모(3~5줄)를 작성했다.
 - [ ] `./scripts/sdd-gate.sh SPEC-NNN`의 필수 항목을 모두 통과했다.
   - 통과 시각 — {{date -Iseconds 출력}}
   - 결과 — {{항목별 PASS 요약과 SKIP 사유}}
+
+## 구현 사실 메모 (Worker 작성, 3~5줄)
+
+<!-- Worker는 reports/를 작성하지 않는다. 실제 변경 사실만 3~5줄로 적으면 Reviewer가 2차 감사에서 git diff와 대조한다. -->
+- 핵심 변경 — {{수정·추가한 핵심 파일과 구현 동작}}
+- 검증 근거 — {{추가한 SPEC-NNN-ACn 테스트와 경계 조건}}
+- 제약·남은 통합 — {{Mock 사용, 미체크 [L] 항목, 알려진 제약}}
+- `sdd-gate.sh` 통과 시각 — {{date -Iseconds 출력}}

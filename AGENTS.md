@@ -1,4 +1,4 @@
-# SDD v3 · 1인 조율형 병렬 개발
+# SDD v4 · 1인 조율형 병렬 개발
 
 ## 1. 프로젝트 환경
 
@@ -10,7 +10,7 @@
 ## 2. 절대 불변 원칙
 
 1. `README.md`, `INDEX.md`, `index.md`에 수동 목차나 파일 목록 표를 만들지 않는다. `rg`와 `SPEC-NNN`으로 찾는다.
-2. Lead만 `SPEC-NNN`과 `RULE-NNN`을 채번하고 `domain/`, `contracts/`, `specs/*/spec.md`, `log.md`, `shared_files_blocked`를 수정한다.
+2. Lead만 `SPEC-NNN`과 `RULE-NNN`을 채번하고 `.sdd/**`, `domain/`, `contracts/`, `specs/*/spec.md`, `log.md`, `shared_files_blocked`를 수정한다.
 3. 선후 의존 기능은 `contracts/` 확정(`#contract`) 직후 `contracts/mocks/`로 병렬 착수한다. 선행 구현을 기다리지 않는다.
 4. 1 SPEC = 1 Branch = 1 Git Worktree. 같은 작업 디렉터리에 Worker를 둘 이상 동시에 실행하지 않는다.
 5. `verified.at`과 `history/` 시각을 추측하지 않는다. `date -Iseconds`, `date +%Y-%m-%d`, `date +%H%M` 출력을 사용한다.
@@ -21,44 +21,43 @@
 | 트랙 | 선택 기준 | 절차 |
 | --- | --- | --- |
 | S · Lite | 계약·도메인과 무관한 버그픽스나 단순 수정 | SPEC 없이 `fix/<slug>` → 구현·테스트 → diff 리뷰 → 머지 |
-| M · Standard | 병렬 의존성이 없는 일반 단일 기능 | 채번 → `spec.md` + `plan.md` → 구현·게이트 → Reviewer 2차 감사 → 핵심 요약 리포트 → 인간 리뷰·머지 |
-| L · Full / Parallel | 병렬 의존성, 계약 변경, 핵심 도메인 중 하나 이상 | 채번 → 명세·계약 → 크로스 모델 1차 리뷰 → 인간 계약 동결 → 병렬 구현·게이트 → 2차 감사 → 전체 리포트·퀴즈 → 인간 승인 → `[L]` 통합·머지 |
+| M · Standard | 병렬 의존성이 없는 일반 단일 기능 | 채번 → `spec.md` + `plan.md` → 구현·게이트 → Reviewer 2차 감사·브리핑 리포트 → 인간 리뷰·머지 |
+| L · Full / Parallel | 병렬 의존성, 계약 변경, 핵심 도메인 중 하나 이상 | 채번 → 정찰·명세·계약 → 크로스 모델 1차 리뷰 → 인간 계약 동결 → 병렬 구현·게이트 → 2차 감사·브리핑 리포트·퀴즈 → 인간 승인 → `[L]` 통합·머지 |
 
 - S는 문서·리포트·퀴즈를 생략한다. 필요할 때만 `history/`에 `[bug]` 한 줄을 남긴다.
-- M은 퀴즈를 생략하거나 2문항을 넣는다.
-- L은 `spec.md`, 주요 결정 시 `adr.md`, `plan.md`, `contracts/`를 준비한다.
-- L의 계약 동결에는 `human:<id>` 승인이 필요하다. 기본 작성자는 `human:joypeb`이다.
-- L의 전체 이해 리포트에는 퀴즈 5문항을 넣는다.
+- M은 What-if 퀴즈를 생략하거나 1~2문항을 넣는다. L은 What-if 퀴즈 3문항을 필수로 넣는다.
+- L은 `spec.md`, 주요 결정 시 `adr.md`, `plan.md`, `contracts/`를 준비한다. 계약 동결에는 `human:<id>` 승인(기본 `human:joypeb`)이 필요하다.
 - M/L은 각 워크트리에서 `./scripts/sdd-gate.sh <SPEC-NNN>`을 실행한다.
-- Worker는 감사 전에 리포트 초안을 준비한다. 감사 결과를 반영한 뒤 인간에게 제출한다.
+- Worker는 리포트를 쓰지 않고 `plan.md` 하단에 구현 사실 메모(3~5줄)를 남긴다. Reviewer가 2차 감사 `PASS` 시 실제 `git diff` 기반으로 브리핑 리포트를 작성한다.
 
 ## 4. 단일 ID와 쓰기 소유권
 
 - 폴더는 `specs/NNN_<english-slug>/`, ID는 `SPEC-NNN`으로 고정한다. `spec-001`, `#001`은 금지한다.
 - 수용 기준 테스트 마커는 `SPEC-NNN-ACn`, 도메인 규칙은 `RULE-NNN`으로 표기한다.
-- 기록 파일은 `history/YYYY-MM-DD/<HHMM>_<SPEC-NNN|lead>_<slug>.md`로 만든다.
-- 스펙 기록은 `[SPEC-NNN]` 뒤에 `[decision]`, `[idea]`, `[domain]`, `[bug]` 중 하나를 붙인다.
+- 기록 파일은 `history/YYYY-MM-DD/<HHMM>_<SPEC-NNN|lead>_<slug>.md`로 만들고 `[decision]`, `[idea]`, `[domain]`, `[bug]` 중 하나를 붙인다.
 
 | 역할 | 위치 | 쓰기 허용 범위 |
 | --- | --- | --- |
-| Lead | `main` | `domain/**`, `contracts/**`, `shared_files_blocked` 지정 파일, `log.md`, `specs/NNN_*/spec.md`, `specs/NNN_*/adr.md`, 자기 이력 |
-| Worker | `spec/NNN-<slug>` | `x-sdd.owns` 코드·테스트, 자기 스펙의 `plan.md`·`change-request.md`, `reports/SPEC-NNN_<slug>.md`, 자기 이력 |
-| Reviewer | 1차 `main`, 2차 Worker 워크트리 | 해당 `specs/NNN_*/review.md`만 허용. 코드·테스트·계약·명세 수정 금지 |
+| Lead | `main` | `.sdd/**`, `domain/**`, `contracts/**`, `shared_files_blocked` 지정 파일, `log.md`, `specs/NNN_*/spec.md`, `specs/NNN_*/adr.md`, 자기 이력 |
+| Explorer | `main` 또는 대상 워크트리 | 읽기 전용. 파일 생성·수정·삭제 절대 금지 |
+| Worker | `spec/NNN-<slug>` | `x-sdd.owns` 코드·테스트, 자기 스펙의 `plan.md`·`change-request.md`, 자기 이력 (`reports/`·`review.md`·`.sdd/**` 수정 금지) |
+| Reviewer | 1차 `main`, 2차 Worker 워크트리 | 해당 `specs/NNN_*/review.md`, 2차 `PASS` 시 `reports/SPEC-NNN_<slug>.md`만 허용. 코드·테스트·계약·명세 수정 금지 |
 
 - 병렬 소유 경로는 겹치지 않게 배정한다. 차단 경로는 항상 허용 경로보다 우선한다.
 - 범위 밖 변경이 필요하면 Worker는 `change-request.md`를 열고 중단한 뒤 Lead에게 보고한다.
-- Reviewer는 작성·구현 모델과 다른 모델을 사용한다. 최종 머지는 Lead만 수행한다.
+- Reviewer는 작성·구현 모델과 다른 프로바이더 패밀리를 사용한다. 최종 머지는 Lead만 수행한다.
 
 ## 5. 역할·작업별 필독 문서
 
 자기 역할과 현재 작업에 해당하는 파일만 추가로 읽는다.
 
-- Lead 세션은 [조율 규칙](.sdd/roles/lead.md)을 읽는다.
+- Lead 세션은 [조율 규칙](.sdd/roles/lead.md)과 [모델 라우팅](.sdd/routing.md)을 읽는다.
+- Explorer 세션은 [정찰 규칙](.sdd/roles/explorer.md)을 읽는다.
 - Worker 세션은 [구현 규칙](.sdd/roles/worker.md)을 읽는다.
 - Reviewer 세션은 [감사 규칙](.sdd/roles/reviewer.md)을 읽는다.
 - `spec.md`, `adr.md`, `plan.md`, `change-request.md` 작성 시 [문장 표준](.sdd/guides/writing-style.md)을 읽는다.
-- `contracts/` 작성·검증 시 [계약 가이드](.sdd/guides/contracts.md)를 읽는다.
-- 새 문서를 만들 때는 `_templates/`에서 해당 템플릿 하나만 참조한다. 템플릿은 2단계에서 추가한다.
+- `contracts/` 작성·검증 시 [계약 가이드](.sdd/guides/contracts.md)을 읽는다.
+- 새 문서를 만들 때는 `_templates/`에서 해당 템플릿 하나만 참조한다.
 
 ## 6. 탐색 순서와 검색 명령
 

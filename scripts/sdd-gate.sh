@@ -106,11 +106,11 @@ specs = list(Path("specs").glob(f"{number}_*/spec.md"))
 if len(specs) != 1 or specs[0].is_symlink() or specs[0].parent.is_symlink():
     fail(f"{spec_id}의 고유한 spec.md를 찾을 수 없음")
 spec = specs[0]
-folder = spec.parent
-slug = folder.name[4:]
-meta = {f"{folder}/plan.md", f"{folder}/change-request.md", f"reports/{spec_id}_{slug}.md"}
+folder = spec.parent.as_posix()
+slug = spec.parent.name[4:]
+meta = {f"{folder}/plan.md", f"{folder}/change-request.md"}
 if mode == "pre-merge":
-    meta.add(f"{folder}/review.md")
+    meta.update({f"{folder}/review.md", f"reports/{spec_id}_{slug}.md"})
 
 try:
     # 이름 변경은 원본 삭제와 신규 추가로 나누어 양쪽 경로를 검사한다.
@@ -123,7 +123,15 @@ except (OSError, ValueError, subprocess.CalledProcessError) as error:
 
 for path in sorted(changed):
     parts = path.split("/")
-    if path == "log.md" or parts[0] in ("domain", "contracts") or any(matches(parts, p.split("/")) for p in blocked):
+    always_blocked = (
+        path == "log.md"
+        or parts[0] in (".sdd", "domain", "contracts")
+        or any(matches(parts, p.split("/")) for p in blocked)
+    )
+    worker_blocked = mode == "worker" and (
+        parts[0] == "reports" or parts[-1] == "review.md"
+    )
+    if always_blocked or worker_blocked:
         fail(f"차단 경로: {path!r}")
     if path in meta or matches(parts, ["history", "????-??-??", f"*_{spec_id}_*.md"]):
         continue

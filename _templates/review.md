@@ -1,8 +1,8 @@
 ---
 type: SDD Review
 spec: SPEC-NNN
-author_model: "" # <producer>/<model>
-reviewer_model: "" # <producer>/<model> · 작성·구현 모델과 반드시 달라야 한다.
+worker_model: "" # <provider>/<model> (1차 리뷰에서는 작성 모델)
+reviewer_model: "" # <provider>/<model> · worker_model과 반드시 다른 프로바이더 패밀리여야 한다.
 verdict: PENDING # PENDING | PASS | CHANGES_REQUESTED | BLOCKED
 ---
 
@@ -23,17 +23,19 @@ verdict: PENDING # PENDING | PASS | CHANGES_REQUESTED | BLOCKED
 | --- | --- | --- | --- |
 | {{등급}} | {{문서·항목}} | {{영향}} | {{수정 기준}} |
 
-## 2. 구현 후 코드·리포트 감사 (M/L · Worker 워크트리)
+## 2. 구현 후 코드·메모 감사 (M/L · Worker 워크트리)
 
 `spec/<NNN>-<slug>`에서 `git diff main...HEAD`를 직접 읽고 판정한다.
 
 감사 대상 커밋 — {{HEAD}} / 판정 — {{PASS | CHANGES_REQUESTED | BLOCKED}}
+<!-- CHANGES_REQUESTED 또는 BLOCKED일 때는 리포트를 작성하지 않고 아래 링크 줄을 비워 둔다. -->
+브리핑 리포트 (PASS 시 필수) — [SPEC-NNN 이해 리포트](../../reports/SPEC-NNN_<slug>.md)
 
 - [ ] 허용 메타 파일 외 변경이 `x-sdd.owns` 안에 있고 `shared_files_blocked` 우회가 없다.
 - [ ] 구현이 `contracts/`와 일치하고 `domain/rules.md`를 지킨다.
 - [ ] 모든 `SPEC-NNN-ACn` 테스트가 실제 결과를 검증한다. 빈 어설션이나 항상 통과하는 검증이 없다.
-- [ ] **리포트와 diff를 대조했다.** `reports/SPEC-NNN_<slug>.md`가 실제 동작·제약·예외를 정확히 설명하고 결함을 숨기지 않는다.
 - [ ] 경계값·오류 처리·보안·권한 회귀와 불필요한 복잡성이 없다.
+- [ ] **`plan.md` 구현 사실 메모와 실제 `git diff`가 일치한다.** 메모가 실제 동작·제약·예외를 정확히 서술하고 결함을 누락·미화하지 않는다.
 
 ### 발견 사항 (Findings)
 
