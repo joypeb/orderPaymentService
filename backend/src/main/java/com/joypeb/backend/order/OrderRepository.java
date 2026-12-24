@@ -20,7 +20,7 @@ interface OrderRepository extends Repository<Order, UUID> {
             """)
     int insert(UUID id, String key, String productId, int quantity, long totalAmount, String currency);
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @NativeQuery("""
             UPDATE orders SET status = 'CANCELLED', updated_at = clock_timestamp()
             WHERE id = :id AND status = 'PENDING'
