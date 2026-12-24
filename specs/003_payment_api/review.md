@@ -1,12 +1,14 @@
 ---
 type: SDD Review
 spec: SPEC-003
-worker_model: "antigravity/gemini-4-neon"
-reviewer_model: "openai/gpt-6"
+worker_model: "codex/gpt-6.3-astra"
+reviewer_model: "google/gemini-4-neon-high"
 verdict: PASS
 ---
 
 ## 1. 구현 전 스펙·계약 리뷰 (L · main)
+
+1차 작성 모델 — `antigravity/gemini-4-neon` / 1차 리뷰 모델 — `openai/gpt-6`
 
 계약 동결 전 판정 — PASS
 
@@ -96,4 +98,29 @@ AC17 교체안은 다음과 같다. AC 번호와 계획은 유지한다.
 
 ## 2. 구현 후 코드·메모 감사 (M/L · Worker 워크트리)
 
-미실시. 이번 판정은 1차 리뷰에만 적용한다.
+`spec/003-payment-api`에서 `git diff main...HEAD`를 직접 읽고 독립 검증했다.
+
+감사 대상 커밋 — `c64afc0` / 판정 — PASS
+브리핑 리포트 (PASS 시 필수) — [SPEC-003 이해 리포트](../../reports/SPEC-003_payment_api.md)
+
+- [x] `git diff main...HEAD`의 변경 파일은 7개(`payment/**` 구현 5개, `payment/**` 테스트 1개, 자기 `plan.md`)뿐이다. `common/**`, `order/**`, `build.gradle`, 마이그레이션 등 차단 경로 수정이나 우회가 없다.
+- [x] 구현이 [결제 계약](../../contracts/api/payments.openapi.yaml), [이벤트 스키마](../../contracts/schema/payment-succeeded.v1.json), [불변식](../../domain/rules.md)(RULE-001~004, RULE-008~010)과 일치한다. 결제 금액·통화는 주문 행에서 복사하고, 주문 `PAID` 전이는 `PENDING` 조건부 갱신으로 제한한다.
+- [x] `SPEC-003-AC1`~`SPEC-003-AC20` 모두 테스트 마커와 실질적인 HTTP·DB 어설션에 연결돼 있다. 빈 어설션이나 항상 통과하는 검증이 없다.
+- [x] 경계값(누락·공백·128/129자 키, 비정규 UUID `0-0-0-0-0`, 추가 필드, 꼬리 토큰, 32비트 초과 금액)과 오류·동시성 분기를 검증하며 보안·권한 회귀나 불필요한 복잡성이 없다.
+- [x] `plan.md` 하단 구현 사실 메모(4줄)가 실제 diff 및 검증 결과와 일치한다. 결함 누락이나 동작 왜곡이 없다.
+
+### 확인 근거
+
+- 테스트 재실행: `(cd backend && ./gradlew test --rerun-tasks)`를 캐시 없이 직접 실행해 전체 34건 통과(실패 0건)를 확인했다. 이 중 `PaymentApiTest`는 11건이다.
+- 게이트 검증: `./scripts/sdd-gate.sh --pre-merge SPEC-003` 실행 결과 소유권(9개 파일: Worker 7개 + Reviewer `review.md`·리포트 2개), AC 마커, Gradle(`test`·`check`·`compileJava`), Redocly OpenAPI 린트가 모두 PASS였다.
+- 우선순위·충돌 처리: `PaymentController.java:28-34`가 DB 접근 전 멱등 키·단일 문자열 필드·정규 UUID를 검증하고, `PaymentService.java:31-55`가 기존 멱등 키 조회를 주문 존재 검사보다 먼저 수행한다. `PaymentRepository.java:33-42`의 `INSERT ... SELECT ... WHERE status = 'PENDING' ON CONFLICT (idempotency_key) DO NOTHING` 덕분에 같은 키 동시 요청은 선행 트랜잭션 종료 후 재조회로 결정적 201·200 또는 201·409가 된다.
+- 원자성·경합 직렬화: `PaymentService.java:58-67`이 한 `TransactionTemplate` 안에서 승인·주문 `PAID` 조건부 갱신(`markPaid`)·결제 `SUCCEEDED`·이벤트 삽입을 묶는다. `orders.status`는 비키 컬럼이라 외래 키의 `FOR KEY SHARE`와 `UPDATE`의 `FOR NO KEY UPDATE`가 데드락 없이 직렬화되며, 패자는 0건 갱신 → `ORDER_NOT_PAYABLE` 예외로 결제 행까지 롤백된다(`PaymentApiTest.java:241-253`).
+- 이벤트 계약 대조: `PaymentRepository.java:56-64`가 결제 행에서 `jsonb_build_object`로 payload를 직접 생성한다. `PaymentApiTest.java:121-134`는 Draft 2020-12 `formatAssertionsEnabled(true)`와 다섯 필드(`eventId`·`paymentId`·`orderId`·`amount`·`currency`)의 DB 일치를 검증한다.
+
+### 발견 사항 (Findings)
+
+| 심각도 | 위치 | 문제와 근거 | 요청 사항 |
+| --- | --- | --- | --- |
+| Low (비차단) | `PaymentService.java:36-41,58-59` | 승인 호출(`authorizer.authorize`)이 DB 트랜잭션 안에서 실행된다. 동기 Mock 범위에서는 문제가 없으나 외부 PG 호출 시 DB 커넥션과 결제 행을 오래 점유한다. | 실제 PG 연동 명세에서 승인 호출을 트랜잭션 밖으로 분리하는 2단계 설계를 다룬다. |
+| Low (비차단) | `PaymentService.java:66`, `common/GlobalExceptionHandler.java` | 이벤트 삽입 실패나 승인기 런타임 예외는 전용 처리기가 없어 스프링 기본 500 응답이 반환된다. 계약에 5xx 스키마가 없고 AC4·AC5는 DB 롤백 상태만 요구하므로 위반은 아니다. | Lead가 공통 5xx `ErrorResponse` 계약 도입 여부를 결정한다. |
+| Low (비차단) | `PaymentApiTest.java:113-114` | 응답 `createdAt`·`updatedAt`은 `isNotEmpty()`만 단언해 ISO-8601 `date-time` 형식 검증을 Jackson 3 기본 직렬화에 의존한다. | 후속 작업에서 응답 JSON도 `PaymentResponse` 스키마 형식으로 검증하는 테스트를 보강할 수 있다. |
