@@ -1,7 +1,10 @@
 # SDD v4 · 1인 조율형 병렬 개발
 
-## 1. 프로젝트 환경
+## 1. 프로젝트 개요 및 환경
 
+- 프로젝트: Stripe/토스페이먼츠 스타일의 주문·결제 및 웹훅 백엔드 엔진 ([README.md](README.md), [README.ko.md](README.ko.md)).
+- 핵심 범위: 중복 결제 차단(Idempotency Key), 동시 재고 차감(낙관적/비관적 락), Transactional Outbox, 웹훅 전달(HMAC-SHA256·지수 백오프·DLQ), 테스트·CI·ADR.
+- 제외 범위: 복잡한 프론트엔드 UI, 실제 PG사 연동, 회원·인증 풀 기능.
 - Codex와 Antigravity는 모든 대답을 한국어로 한다.
 - 백엔드(`backend/`)는 Java 27, Spring Boot 4.2.1을 사용한다. `./gradlew test`, `./gradlew check`, `./gradlew compileJava`로 검증한다.
 - 프론트엔드는 TypeScript, Next.js 16.5.3, Tailwind CSS를 사용한다. `pnpm test`, `pnpm lint`, `pnpm typecheck`로 검증한다.
