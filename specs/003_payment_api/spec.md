@@ -7,7 +7,7 @@ verified:
 x-sdd:
   id: SPEC-003
   tier: L
-  phase: 구현중
+  phase: 리뷰완료
   depends_on:
     - SPEC-001#contract
     - SPEC-002#contract
