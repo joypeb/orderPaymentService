@@ -1,0 +1,205 @@
+openapi: "3.1.0"
+info:
+  title: 결제 API
+  description: 주문 결제 요청·조회와 결제 성공 Outbox 기록 도메인 계약
+  version: "0.1.0"
+  x-contract-status: frozen
+  license:
+    name: UNLICENSED
+    identifier: LicenseRef-UNLICENSED
+servers:
+  - url: /
+security:
+  - {}
+tags:
+  - name: Payments
+    description: 주문에 대한 결제 처리 및 조회
+paths:
+  /api/v1/payments:
+    post:
+      operationId: createPayment
+      tags: [Payments]
+      summary: 결제 생성 및 동기 승인
+      description: 멱등 키를 검증하고 주문 금액·통화로 결제를 처리한다. 승인 성공 시 주문 PAID 전이와 결제 성공 이벤트 삽입을 함께 커밋한다.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentRequest"
+            example:
+              orderId: 11111111-1111-4111-8111-111111111111
+      responses:
+        "201":
+          description: 새 결제를 생성하고 승인 결과를 확정했다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResponse"
+              example:
+                paymentId: 22222222-2222-4222-8222-222222222222
+                orderId: 11111111-1111-4111-8111-111111111111
+                amount: 2000
+                currency: GBP
+                status: SUCCEEDED
+                createdAt: "2026-12-24T08:01:00Z"
+                updatedAt: "2026-12-24T08:01:00Z"
+        "200":
+          description: 동일한 멱등 키와 주문으로 기존 결제 결과를 반환했다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResponse"
+              example:
+                paymentId: 22222222-2222-4222-8222-222222222222
+                orderId: 11111111-1111-4111-8111-111111111111
+                amount: 2000
+                currency: GBP
+                status: SUCCEEDED
+                createdAt: "2026-12-24T08:01:00Z"
+                updatedAt: "2026-12-24T08:01:00Z"
+        "400":
+          description: 멱등 키 또는 요청 본문이 유효하지 않다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: INVALID_REQUEST
+                message: 요청 값이 올바르지 않습니다.
+        "404":
+          description: 대상 주문을 찾지 못했다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: ORDER_NOT_FOUND
+                message: 주문을 찾을 수 없습니다.
+        "409":
+          description: 주문이 결제 가능한 상태가 아니거나 동일 멱등 키의 입력이 다르다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: ORDER_NOT_PAYABLE
+                message: 결제할 수 없는 주문 상태입니다.
+  /api/v1/payments/{paymentId}:
+    get:
+      operationId: getPayment
+      tags: [Payments]
+      summary: 결제 단건 조회
+      description: 결제 식별자로 결제 상세 정보를 조회한다.
+      parameters:
+        - $ref: "#/components/parameters/PaymentId"
+      responses:
+        "200":
+          description: 결제를 조회했다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResponse"
+              example:
+                paymentId: 22222222-2222-4222-8222-222222222222
+                orderId: 11111111-1111-4111-8111-111111111111
+                amount: 2000
+                currency: GBP
+                status: SUCCEEDED
+                createdAt: "2026-12-24T08:01:00Z"
+                updatedAt: "2026-12-24T08:01:00Z"
+        "400":
+          description: 결제 식별자 형식이 올바르지 않다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: INVALID_REQUEST
+                message: 결제 식별자 형식이 올바르지 않습니다.
+        "404":
+          description: 결제를 찾지 못했다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: PAYMENT_NOT_FOUND
+                message: 결제를 찾을 수 없습니다.
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 재전송 요청을 식별하는 멱등 키 (비공백 문자 필수, 1~128자)
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        pattern: ".*\\S.*"
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      description: 결제 UUID
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CreatePaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [orderId]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+    PaymentResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - paymentId
+        - orderId
+        - amount
+        - currency
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        paymentId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 주문과 동일한 최소 화폐 단위(minor unit)의 결제 금액
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+        status:
+          type: string
+          enum: [PENDING, SUCCEEDED, FAILED]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1

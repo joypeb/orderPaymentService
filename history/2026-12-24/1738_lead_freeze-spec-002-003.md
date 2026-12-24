@@ -1,0 +1,2 @@
+- [SPEC-002][decision] PG 단독 멱등성·비관적 락 우선 및 주문·재고 REST API 계약 동결 승인(human:joypeb) → ../../specs/002_order_inventory_api/spec.md
+- [SPEC-003][decision] 1단계 동기 Mock 승인·DB 계약 직접 접근 및 결제 REST API 계약 동결 승인(human:joypeb) → ../../specs/003_payment_api/spec.md

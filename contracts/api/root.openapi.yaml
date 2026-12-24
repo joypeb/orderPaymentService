@@ -4,16 +4,22 @@ info:
   title: Order Payment Service API
   version: "0.1.0"
   description: 주문·결제 도메인의 HTTP API 집계 계약 초안
-  x-contract-status: draft
+  x-contract-status: frozen
   license:
     name: UNLICENSED
+    identifier: LicenseRef-UNLICENSED
 servers:
   - url: /
 security:
-  - bearerAuth: []
-paths: {}
-components:
-  securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
+  - {}
+paths:
+  /api/v1/orders:
+    $ref: "./orders.openapi.yaml#/paths/~1api~1v1~1orders"
+  /api/v1/orders/{orderId}:
+    $ref: "./orders.openapi.yaml#/paths/~1api~1v1~1orders~1{orderId}"
+  /api/v1/orders/{orderId}/cancel:
+    $ref: "./orders.openapi.yaml#/paths/~1api~1v1~1orders~1{orderId}~1cancel"
+  /api/v1/payments:
+    $ref: "./payments.openapi.yaml#/paths/~1api~1v1~1payments"
+  /api/v1/payments/{paymentId}:
+    $ref: "./payments.openapi.yaml#/paths/~1api~1v1~1payments~1{paymentId}"
