@@ -27,7 +27,7 @@ class PaymentController {
     @PostMapping
     ResponseEntity<Payment> create(@RequestHeader("Idempotency-Key") String key, @RequestBody JsonNode body) {
         IdempotencyKeyValidator.requireValid(key);
-        if (body.size() != 1 || !body.path("orderId").isString()) {
+        if (body == null || !body.isObject() || body.size() != 1 || !body.path("orderId").isString()) {
             throw invalidRequest();
         }
         var result = service.create(key, uuid(body.get("orderId").asString()));
