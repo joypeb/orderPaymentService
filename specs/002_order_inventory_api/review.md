@@ -1,8 +1,8 @@
 ---
 type: SDD Review
 spec: SPEC-002
-worker_model: "antigravity/gemini-4-neon"
-reviewer_model: "openai/gpt-6"
+worker_model: "codex/gpt-6.3-astra"
+reviewer_model: "google/gemini-4-neon-high"
 verdict: PASS
 ---
 
@@ -95,4 +95,29 @@ AC10 교체안은 다음과 같다. AC 번호와 계획은 유지한다.
 
 ## 2. 구현 후 코드·메모 감사 (M/L · Worker 워크트리)
 
-미실시. 이번 판정은 1차 리뷰에만 적용한다.
+감사 시각 — `2026-12-24T17:51:57+09:00`
+감사 대상 — 커밋 `023f99ea8b5eb075684a1f6d0ae47098a67870d6` (`spec/002-order-inventory-api`, 구현 모델 `codex/gpt-6.3-astra`, 감사 모델 `google/gemini-4-neon-high`)
+판정 — PASS
+브리핑 리포트 — [SPEC-002 브리핑 리포트](../../reports/SPEC-002_order_inventory_api.md)
+
+### 체크 결과
+
+1. **소유권·차단 경로 준수 — PASS**: `git diff --name-status main...HEAD` 기준 변경 파일 10건이 모두 `x-sdd.owns`(`inventory/**` 2건, `order/**` 6건, `order/**` 테스트 1건)와 Worker 허용 메타 파일([plan.md](plan.md)) 범위 안에 있다. `shared_files_blocked` 5개 경로는 수정·우회되지 않았고 `plan.md`의 `[L]` 통합 항목도 미체크로 유지됐다. `./scripts/sdd-gate.sh SPEC-002` 재실행에서 소유권 검사 통과를 직접 확인했다.
+2. **계약·도메인 불변식 일치 — PASS**: [주문 계약](../../contracts/api/orders.openapi.yaml), [루트 계약](../../contracts/api/root.openapi.yaml), [주문 Mock](../../contracts/mocks/orders.v1.json), [V1 스키마](../../contracts/schema/V1__init.sql)의 경로·상태 코드·오류 코드·필드 제약과 구현이 일치한다.
+   - 요청 검증([CreateOrderRequest.java](../../backend/src/main/java/com/joypeb/backend/order/CreateOrderRequest.java), [OrderController.java](../../backend/src/main/java/com/joypeb/backend/order/OrderController.java)): `Idempotency-Key` 비공백·1~128자, 통화 생략 시 `GBP` 기본값과 명시적 `null` 구분, 숫자 문자열·소수·초과 필드 차단, 64 코드포인트·NUL 문자 검사, 엄격한 8-4-4-4-12 UUID 정규식을 적용했다.
+   - 도메인 규칙([domain/rules.md](../../domain/rules.md) `RULE-003`~`RULE-007`): [OrderService.java](../../backend/src/main/java/com/joypeb/backend/order/OrderService.java)가 재고 잠금 전후에 멱등 키를 우선 조회·비교하고(`RULE-003`·`RULE-004`), 단일 트랜잭션에서 `PESSIMISTIC_WRITE` 잠금 후 재고 차감과 주문 삽입을 묶으며(`RULE-005`), [Inventory.java](../../backend/src/main/java/com/joypeb/backend/inventory/Inventory.java)가 음수 재고를 차단하고(`RULE-006`), 취소 시 단일 트랜잭션의 `PENDING` 조건부 갱신과 예약 수량 복원·롤백으로 1회 복원을 보장한다(`RULE-007`).
+3. **수용 기준 22개·테스트 실효성 — PASS**: [OrderApiTest.java](../../backend/src/test/java/com/joypeb/backend/order/OrderApiTest.java)가 Testcontainers PostgreSQL 18에서 `SPEC-002-AC1`~`SPEC-002-AC22` 전 항목을 18건의 테스트 케이스(0 실패·0 오류·0 생략)로 검증한다.
+   - 응답 상태·JSON 필드 집합·오류 `{code, message}`와 DB `inventory.available_quantity`·`version`·`updated_at`·`orders.currency`를 함께 단언해 빈 어설션이나 항상 통과하는 검증이 없다.
+   - `CyclicBarrier`와 가상 스레드로 마지막 재고 1개 경합(AC10~11), 동일 키 동시 요청(AC12~13), 동시 취소(AC21~22), 서로 다른 상품에 대한 동일 멱등 키 동시 삽입 롤백, `Math.addExact` 오버플로 복원 실패 롤백(AC19)까지 실DB로 확인했다.
+4. **경계값·오류 처리·보안·복잡성 — PASS**: Java `UUID.fromString("1-1-1-1-1")` 허용 함정, 다중 바이트 유니코드 64자 경계(`"📦".repeat(64)`), `Integer.MAX_VALUE`·`Long.MAX_VALUE` 상한, `available_quantity` 복원 오버플로(`Math.addExact`)를 간결하게 방어했다. 불필요한 추상화 없이 8개 운영 클래스와 1개 통합 테스트로 마무리했다.
+5. **구현 사실 메모와 `git diff` 대조 — PASS**: [plan.md](plan.md) 하단 5줄 메모의 잠금 전후 멱등 키 조회·삽입 충돌 롤백 후 별도 트랜잭션 재조회(`OrderService.java:28-54`), `PENDING` 조건부 취소 및 동일 트랜잭션 재고 복원·버전/갱신 시각 갱신(`OrderRepository.java:24-28`, `OrderService.java:76-85`, `Inventory.java:17-31`), PostgreSQL 통합 테스트 범위(`OrderApiTest.java`), Lead의 병합 전 게이트·통합 테스트 잔여 항목이 실제 `git diff`와 정확히 일치하며 누락·왜곡이 없다.
+
+### 재실행 검증 근거
+
+- `./scripts/sdd-gate.sh SPEC-002`: 소유권(worker, 10개 파일), AC 마커, `backend` `./gradlew test`·`check`·`compileJava`, Redocly lint(`orders`, `payments`, `root`) 모두 PASS (`frontend/package.json` 부재로 pnpm 항목만 SKIP).
+- `OrderApiTest` JUnit XML 결과: 18개 테스트 통과(failures 0, errors 0, skipped 0).
+
+### 비차단 참고 사항
+
+- **파일**: [OrderService.java](../../backend/src/main/java/com/joypeb/backend/order/OrderService.java#L76-L85), [Inventory.java](../../backend/src/main/java/com/joypeb/backend/inventory/Inventory.java#L29-L31) / **내용**: 재고 복원 중 정수 오버플로(`ArithmeticException`) 등 비도메인 런타임 오류가 발생하면 DB 롤백은 정상 동작하지만 `GlobalExceptionHandler`(공유 차단 경로)에 범용 500 JSON 매퍼가 없어 Spring 기본 500 오류로 응답한다. 계약 범위 밖 예외이며 차단 사유는 아니다.
+- **파일**: [plan.md](plan.md#L15) / **내용**: `[L]` 통합 항목은 Lead가 머지 전 `--pre-merge` 게이트와 `main` 통합 테스트에서 확인한다.
