@@ -1,13 +1,15 @@
 ---
 type: SDD Spec
-status: draft
+status: stable
 verified:
   - by: human:joypeb
     at: "2026-12-24T17:38:29+09:00"
+  - by: human:joypeb
+    at: "2026-12-24T18:13:05+09:00"
 x-sdd:
   id: SPEC-003
   tier: L
-  phase: 리뷰완료
+  phase: 완료
   depends_on:
     - SPEC-001#contract
     - SPEC-002#contract

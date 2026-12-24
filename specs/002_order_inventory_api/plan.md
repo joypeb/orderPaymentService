@@ -12,7 +12,7 @@ status: draft
 - [x] [P] 주문 취소 시 단일 트랜잭션에서 `PENDING` 조건부 갱신과 예약 수량 복원을 묶고, 복원 실패 시 전체 롤백을 보장한다.
 - [x] [S] `backend/src/test/java/com/joypeb/backend/order/`에 Testcontainers PostgreSQL 통합 테스트로 `SPEC-002-AC1`~`SPEC-002-AC22`와 재고·취소 동시성 경합을 검증한다.
 - [x] [S] `./scripts/sdd-gate.sh SPEC-002`를 통과하고 하단 구현 사실 메모를 기록한다.
-- [ ] [L] Lead는 `SPEC-002` 머지 전 `--pre-merge` 게이트를 확인하고 `main` 통합 테스트를 실행한다.
+- [x] [L] Lead는 `SPEC-002` 머지 전 `--pre-merge` 게이트를 확인하고 `main` 통합 테스트를 실행한다.
 
 ## 게이트
 

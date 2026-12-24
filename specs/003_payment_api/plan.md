@@ -11,7 +11,7 @@ status: draft
 - [x] [P] `payment/**`에 결제 서비스(기존 멱등 키 조회·비교 우선, 동시 삽입 충돌 재조회, 성공 시 원자적 커밋 및 이벤트 실패 롤백, 실패 시 `FAILED` 기록)와 REST 컨트롤러(`POST /api/v1/payments`, `GET /api/v1/payments/{paymentId}`)를 구현한다.
 - [x] [S] `backend/src/test/java/com/joypeb/backend/payment/`에 Testcontainers PostgreSQL 통합 테스트로 `SPEC-003-AC1`~`SPEC-003-AC20`, 동시성 경합, `payment-succeeded.v1.json` 스키마 및 필드 일치를 검증한다.
 - [x] [S] `./scripts/sdd-gate.sh SPEC-003`를 통과하고 하단 구현 사실 메모를 기록한다.
-- [ ] [L] Lead는 `SPEC-003` 머지 전 `--pre-merge` 게이트를 확인하고 `SPEC-002`와 연동해 주문→결제 E2E, 취소 선확정 시 결제 롤백, 결제 선확정 시 재고 미복원을 통합 테스트로 검증한다.
+- [x] [L] Lead는 `SPEC-003` 머지 전 `--pre-merge` 게이트를 확인하고 `SPEC-002`와 연동해 주문→결제 E2E, 취소 선확정 시 결제 롤백, 결제 선확정 시 재고 미복원을 통합 테스트로 검증한다.
 
 ## 게이트
 
